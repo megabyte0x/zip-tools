@@ -21,7 +21,7 @@ async function serveSite(request: Request, env: SiteEnv, ctx: unknown): Promise<
   const direct = await agentResponse(request, bundledIndex as ZipIndexFile, sitemapParts);
   if (direct) return direct;
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/canvas/")) {
+  if (url.pathname === "/api/canvas" || url.pathname.startsWith("/api/canvas/")) {
     return handleCanvasPreviewRequest(request, env, bundledIndex as ZipIndexFile);
   }
   const isApi = url.pathname.startsWith("/api/");

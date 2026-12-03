@@ -13,15 +13,25 @@ export function AppShell({
   footer: ReactNode;
 }) {
   const graph = usePathname() === "/graph";
-  const { canvasPicking, revisedPage, handleMainMouseUp, handlePickElement, renderMainCanvas } =
-    useCanvas();
+  const {
+    canvasPicking,
+    revisedPage,
+    cancelPicking,
+    handleMainMouseUp,
+    handlePickElement,
+    renderMainCanvas,
+  } = useCanvas();
 
   return (
     <>
       {canvasPicking ? (
-        <p className="zc-pick-hint" role="status">
-          Click any section, paragraph, table, or code block on the page to ask Nanocode about it. Press Escape to cancel.
-        </p>
+        <div className="zc-pick-hint" data-zc-ui="1" role="status">
+          <span className="zc-pick-hint-dot" aria-hidden="true" />
+          <span>Click any paragraph, heading, table, or code block to adapt it in place.</span>
+          <button type="button" className="zc-pick-cancel" onClick={cancelPicking}>
+            Cancel <kbd>Esc</kbd>
+          </button>
+        </div>
       ) : null}
       <main
         id="main-content"

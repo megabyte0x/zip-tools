@@ -10,6 +10,6 @@
     "canvas:setup": "node scripts/canvas-runtime/setup.mjs",
     "dev:canvas": "pnpm index && node scripts/canvas-runtime/dev.mjs",
     "build": "pnpm index && pnpm --filter @zip-tools/web build",
-    "deploy:worker": "pnpm index && pnpm --filter @zip-tools/web exec opennextjs-cloudflare build && pnpm --filter @zip-tools/web exec opennextjs-cloudflare deploy"
+    "deploy:worker": "pnpm index && NEXT_PUBLIC_HOSTED_CANVAS=1 pnpm --filter @zip-tools/web exec opennextjs-cloudflare build && pnpm --filter @zip-tools/web exec opennextjs-cloudflare deploy"
   }
 }

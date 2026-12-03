@@ -45,6 +45,7 @@ type CanvasContextValue = {
   canvasPicking: boolean;
   revisedPage: boolean;
   toggleFromHeader: (trigger: HTMLElement) => void;
+  cancelPicking: () => void;
   handleMainMouseUp: (event: ReactMouseEvent<HTMLElement>) => void;
   handlePickElement: (event: ReactMouseEvent<HTMLElement>) => void;
   renderMainCanvas: () => ReactNode;
@@ -56,6 +57,7 @@ const CanvasContext = createContext<CanvasContextValue>({
   canvasPicking: false,
   revisedPage: false,
   toggleFromHeader: () => {},
+  cancelPicking: () => {},
   handleMainMouseUp: () => {},
   handlePickElement: () => {},
   renderMainCanvas: () => null,
@@ -65,18 +67,49 @@ export function useCanvas() {
   return useContext(CanvasContext);
 }
 
-function buildContext(main: HTMLElement | null, secTitle: string | null, target: HTMLElement | null): string {
-  if (!main) return "";
+function collectInternalLinks(node: HTMLElement | null): string[] {
+  if (!node) return [];
+  return [...node.querySelectorAll<HTMLAnchorElement>("a[href]")]
+    .map((link) => {
+      try {
+        const u = new URL(link.href, window.location.origin);
+        return u.origin === window.location.origin ? u.pathname : "";
+      } catch {
+        return "";
+      }
+    })
+    .filter((path) => path && path !== "/");
+}
+
+function buildContext(
+  main: HTMLElement | null,
+  secTitle: string | null,
+  target: HTMLElement | null,
+): { context: string; links: string[] } {
+  if (!main) return { context: "", links: [] };
+  const container = target?.closest<HTMLElement>("article, section, [id]");
+  const sectionScope = container && container !== main ? container : target?.parentElement ?? null;
+  const heading = secTitle || sectionScope?.querySelector("h2, h3, h4")?.textContent?.trim() || null;
+  const links = [...new Set([...collectInternalLinks(sectionScope), ...collectInternalLinks(main)])].slice(0, 10);
+  const pageText = [...main.children]
+    .filter((child) => !child.classList.contains("zc-result"))
+    .map((child) => (child as HTMLElement).innerText || child.textContent || "")
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 6000);
   const title = main.querySelector("h1")?.textContent?.trim();
-  const block = target
-    ? `Selected block (${target.tagName.toLowerCase()}): ${target.textContent?.trim().slice(0, 1000) ?? ""}`
-    : "";
-  const outline = [...main.querySelectorAll("h2")]
-    .slice(0, 16)
-    .map((node) => node.textContent?.trim() ?? "")
+  const context = [
+    title && `Page title: ${title}`,
+    heading && `Current section: ${heading}`,
+    sectionScope &&
+      `Surrounding section:\n${(sectionScope.innerText || sectionScope.textContent || "").trim().slice(0, 1800)}`,
+    pageText && `Page content:\n${pageText}`,
+  ]
     .filter(Boolean)
-    .join(" · ");
-  return [title, secTitle, block, outline].filter(Boolean).join("\n");
+    .join("\n\n")
+    .slice(0, 8000);
+  return { context, links };
 }
 
 export function CanvasProvider({ children }: { children: ReactNode }) {
@@ -148,13 +181,15 @@ export function CanvasProvider({ children }: { children: ReactNode }) {
       const pageUrl = new URL(source?.href || window.location.href);
       const rect = source?.rect || trigger.getBoundingClientRect();
       const headerHeight = document.querySelector("header")?.getBoundingClientRect().height ?? 64;
-      const above = Boolean(source?.text) && rect.top > headerHeight + 170;
+      const above = Boolean(source?.text) && rect.top > headerHeight + 360;
+      const { context, links } = buildContext(main, source?.secTitle ?? null, source?.target ?? null);
       const nextPrompt: CanvasPromptState = {
         target: source?.target ?? null,
         text: source?.text ?? "",
         range: source?.range ?? null,
         page: pageUrl.pathname + pageUrl.hash,
-        context: buildContext(main, source?.secTitle ?? null, source?.target ?? null),
+        context,
+        links,
         above,
         trigger,
         x: rect.left + rect.width / 2,
@@ -178,6 +213,10 @@ export function CanvasProvider({ children }: { children: ReactNode }) {
       });
       return null;
     });
+  }, []);
+
+  const cancelPicking = useCallback(() => {
+    setCanvasPicking(false);
   }, []);
 
   const toggleFromHeader = useCallback(
@@ -388,6 +427,7 @@ export function CanvasProvider({ children }: { children: ReactNode }) {
         canvasPicking,
         revisedPage,
         toggleFromHeader,
+        cancelPicking,
         handleMainMouseUp,
         handlePickElement,
         renderMainCanvas,
