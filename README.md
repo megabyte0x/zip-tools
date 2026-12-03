@@ -89,3 +89,25 @@ update, regenerate the local index and production artifact:
 pnpm index
 pnpm build
 ```
+
+## Local Nanocode canvas
+
+An optional loopback-only Nanocode reading canvas lets you select any passage or click
+`✦ Canvas` in the header to adapt the current ZIP page in place (inline notes, block
+replacement, or full-page interactive timelines, flows, comparisons, and SVG diagrams)
+using your own ChatGPT subscription via OpenAI's `@siwc/local` flow and `nanocode-ts`.
+
+Prerequisites: Node.js 22.18+ and an unlocked OS credential store (macOS Keychain,
+Windows Credential Manager, or Linux Secret Service).
+
+```
+pnpm canvas:setup
+pnpm dev:canvas
+```
+
+Open `http://127.0.0.1:3100`, select text (you will see both `Ask canvas ✦` and
+`Ask ChatGPT ↗`) or click `✦ Canvas`, and sign in with ChatGPT. Set `ZIP_CANVAS_MODEL`
+to override the default model (`gpt-6.2-sol`). The local canvas runtime lives under
+`scripts/canvas-runtime/`, binds strictly to `127.0.0.1`, and is excluded from
+production builds and Cloudflare Worker deployments.
+
