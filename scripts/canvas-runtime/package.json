@@ -1,0 +1,9 @@
+{
+  "name": "zip-tools-canvas-runtime",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.2",
+    "nanocode-ts": "https://github.com/nanocodexyz/nanocode-ts/releases/download/build-887f3cc/nanocode-ts-887f3cc.tgz"
+  }
+}

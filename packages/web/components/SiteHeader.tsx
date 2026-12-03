@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { showHeaderSearch } from "../lib/headerModel";
 import type { BrowserZip } from "../lib/browserZip";
 import { SITE_NAME } from "../lib/siteInfo";
+import { useCanvas } from "./CanvasProvider";
 import { HeaderSearch } from "./HeaderSearch";
 import { ReadingListBadge } from "./ReadingListButton";
 import styles from "./SiteHeader.module.css";
@@ -32,6 +33,7 @@ export function SiteHeader({
   const [query, setQuery] = useState("");
   const draftsCurrent = pathname === "/zips" && new URLSearchParams(query).get("kind") === "draft";
   const [menuOpen, setMenuOpen] = useState(false);
+  const { canvasEnabled, canvasPromptOpen, canvasPicking, toggleFromHeader } = useCanvas();
 
   useEffect(() => setMenuOpen(false), [pathname, query]);
 
@@ -98,6 +100,21 @@ export function SiteHeader({
             <Link className={styles.navLink} href="/list" aria-current={current("/list")}>
               Reading List <ReadingListBadge />
             </Link>
+            {canvasEnabled ? (
+              <button
+                type="button"
+                data-zc-ui="1"
+                className={styles.canvasBtn}
+                aria-expanded={canvasPromptOpen}
+                aria-pressed={canvasPicking}
+                onClick={(event) => {
+                  setMenuOpen(false);
+                  toggleFromHeader(event.currentTarget);
+                }}
+              >
+                ✦ Canvas
+              </button>
+            ) : null}
           </div>
         </nav>
       </header>

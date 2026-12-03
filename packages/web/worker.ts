@@ -8,9 +8,10 @@ import bundledIndex from "./data/zip-index.json";
 import sitemapParts from "./data/sitemap-parts.json";
 import type { ZipIndexFile } from "./lib/types";
 import { apiProblemResponse, checkApiVersion, withApiVersion } from "./lib/apiContract";
+import { handleCanvasPreviewRequest, type CanvasEnv } from "./lib/canvasPreview";
 import { canonicalRedirect } from "./lib/seo";
 
-type SiteEnv = { ASSETS: { fetch(request: Request): Promise<Response> } };
+type SiteEnv = CanvasEnv & { ASSETS: { fetch(request: Request): Promise<Response> } };
 
 async function serveSite(request: Request, env: SiteEnv, ctx: unknown): Promise<Response> {
   if (request.method === "GET" || request.method === "HEAD") {
@@ -20,6 +21,9 @@ async function serveSite(request: Request, env: SiteEnv, ctx: unknown): Promise<
   const direct = await agentResponse(request, bundledIndex as ZipIndexFile, sitemapParts);
   if (direct) return direct;
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/canvas/")) {
+    return handleCanvasPreviewRequest(request, env, bundledIndex as ZipIndexFile);
+  }
   const isApi = url.pathname.startsWith("/api/");
   const versionError = isApi ? checkApiVersion(request) : null;
   if (versionError) return withApiVersion(await apiProblemResponse(request, versionError));

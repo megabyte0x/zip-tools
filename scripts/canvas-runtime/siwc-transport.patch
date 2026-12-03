@@ -1,0 +1,33 @@
+diff --git a/packages/local/src/index.ts b/packages/local/src/index.ts
+--- a/packages/local/src/index.ts
++++ b/packages/local/src/index.ts
+@@ -166,4 +166,5 @@ export function createChatGPT(config: ChatGPTConfig): ChatGPTClient {
+   return {
++    withAuthenticatedRequest: authenticated,
+     async signIn(options = {}) {
+       assertIdle();
+       if (options.newProfile && options.profileId) throw new ChatGPTError("invalid_config", "Choose either a new profile or a saved profile.");
+diff --git a/packages/local/src/types.ts b/packages/local/src/types.ts
+--- a/packages/local/src/types.ts
++++ b/packages/local/src/types.ts
+@@ -93,4 +93,5 @@ export interface SignInOptions {
+ export interface ChatGPTClient {
++  withAuthenticatedRequest<T>(operation: (accessToken: string, signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T>;
+   signIn(options?: SignInOptions): Promise<SessionState>;
+   cancelSignIn(): void;
+   getSession(): Promise<SessionState>;
+diff --git a/package-lock.json b/package-lock.json
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2252,8 +2252,8 @@
+     },
+     "node_modules/undici": {
+-      "version": "7.29.1",
+-      "resolved": "https://registry.npmjs.org/undici/-/undici-7.29.1.tgz",
+-      "integrity": "sha512-RYONW2MeafgYlkVOKYKkA/Ag7BmXqgIWCa8t1m0JcxrQg9pI9lEqRhAOruOBCbAohOa/gkCF+iPi9hrgvTzu6Q==",
++      "version": "7.30.1",
++      "resolved": "https://registry.npmjs.org/undici/-/undici-7.30.1.tgz",
++      "integrity": "sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==",
+       "license": "MIT",
+       "optional": true,
+       "engines": {

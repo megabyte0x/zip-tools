@@ -119,6 +119,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+.canvasBtn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-accent-line);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.canvasBtn:hover,
+.canvasBtn[aria-expanded="true"],
+.canvasBtn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
 @media (max-width: 70rem) {
   .header {
     grid-template-columns: auto minmax(12rem, 1fr) auto;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppShell } from "../components/AppShell";
+import { CanvasProvider } from "../components/CanvasProvider";
 import { Footer } from "../components/Footer";
 import { SiteHeader } from "../components/SiteHeader";
 import { headerModel } from "../lib/headerModel";
@@ -21,12 +22,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`dark ${plexSans.variable} ${plexSerif.variable} ${plexMono.variable}`}>
       <body className={styles.body}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteIdentity).replace(/</g, "\\u003c") }} />
-        <SiteHeader
-          browseCount={model.browseCount}
-          draftCount={model.draftCount}
-          zips={zips}
-        />
-        <AppShell footer={<Footer snapshot={index.snapshot} />}>{children}</AppShell>
+        <CanvasProvider>
+          <SiteHeader
+            browseCount={model.browseCount}
+            draftCount={model.draftCount}
+            zips={zips}
+          />
+          <AppShell footer={<Footer snapshot={index.snapshot} />}>{children}</AppShell>
+        </CanvasProvider>
       </body>
     </html>
   );
