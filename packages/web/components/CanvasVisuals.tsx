@@ -956,7 +956,22 @@ function SketchViewport({
 const SERIES_PALETTE = ["gold", "sky", "emerald", "coral", "muted"] as const;
 
 function formatChartVal(value: number, unit?: string): string {
-  const num = Number.isInteger(value) ? String(value) : value.toFixed(1);
+  if (!Number.isFinite(value)) return "0";
+  const abs = Math.abs(value);
+  let num: string;
+  if (abs === 0) {
+    num = "0";
+  } else if (Number.isInteger(value)) {
+    num = String(value);
+  } else if (abs >= 100) {
+    num = String(Number(value.toFixed(1)));
+  } else if (abs >= 1) {
+    num = String(Number(value.toFixed(2)));
+  } else if (abs >= 0.0001) {
+    num = Number(value.toPrecision(3)).toFixed(6).replace(/\.?0+$/, "");
+  } else {
+    num = value.toExponential(1);
+  }
   return unit ? `${num}${unit.startsWith("%") || unit.length <= 2 ? unit : ` ${unit}`}` : num;
 }
 
@@ -978,18 +993,19 @@ function ChartViewport({
   }
 
   const allValues = series.flatMap((s) => s.values.slice(0, categories.length)).filter((v) => Number.isFinite(v));
-  const maxRaw = Math.max(...allValues, 1);
+  const maxRaw = Math.max(...allValues, 0);
   const minRaw = Math.min(...allValues, 0);
   const yMin = minRaw < 0 ? minRaw * 1.1 : 0;
-  const yMax = maxRaw * 1.18;
+  const yMax = maxRaw > 0 ? maxRaw * 1.18 : 1;
   const range = yMax - yMin || 1;
 
-  const W = 680;
-  const H = 310;
-  const padL = 70;
+  const padL = 78;
   const padR = 26;
   const padT = 36;
   const padB = 54;
+  const minSlotNeeded = chart.type === "line" ? 72 : Math.max(76, series.length * 26 + 24);
+  const W = Math.max(680, categories.length * minSlotNeeded + padL + padR);
+  const H = 310;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -1000,10 +1016,10 @@ function ChartViewport({
   });
 
   const availW = Math.max(360, containerWidth - 36);
-  const baseW = Math.min(W, availW);
+  const fitScale = Math.min(1, Math.max(0.68, availW / W));
   const scale = zoom / 100;
-  const displayW = Math.round(baseW * scale);
-  const displayH = Math.round((H * (baseW / W)) * scale);
+  const displayW = Math.round(W * fitScale * scale);
+  const displayH = Math.round(H * fitScale * scale);
   const slotW = plotW / categories.length;
 
   return (
@@ -1054,7 +1070,7 @@ function ChartViewport({
               strokeDasharray={idx === 0 ? undefined : "4 4"}
             />
             <text x={padL - 10} y={tick.y} textAnchor="end" dominantBaseline="central" className="zc-chart-tick">
-              {formatChartVal(Math.round(tick.val * 10) / 10, chart.unit)}
+              {formatChartVal(tick.val, chart.unit)}
             </text>
           </g>
         ))}
@@ -1062,9 +1078,9 @@ function ChartViewport({
         {/* Bar / Grouped Bar */}
         {chart.type !== "line" ? (
           categories.map((cat, ci) => {
-            const groupW = Math.min(slotW * 0.72, series.length * 56 + 12);
-            const barGap = 8;
-            const barW = Math.max(20, (groupW - barGap * (series.length - 1)) / series.length);
+            const groupW = Math.min(slotW * 0.76, series.length * 56 + 12);
+            const barGap = series.length > 1 ? Math.min(8, Math.max(2, Math.floor(slotW * 0.06))) : 0;
+            const barW = Math.max(6, (groupW - barGap * (series.length - 1)) / series.length);
             const groupX = padL + ci * slotW + (slotW - groupW) / 2;
             const baseY = yFor(0);
             const hovered = hoverIdx === ci;
