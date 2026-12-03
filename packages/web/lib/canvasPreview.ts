@@ -1047,6 +1047,7 @@ async function runClaudeTurn(
   session: SessionState,
   env: CanvasEnv,
   signal: AbortSignal,
+  onRefreshed?: (cred: ClaudeCredential) => void,
 ): Promise<{ message: string; credential: ClaudeCredential; updated: boolean }> {
   let active = session.credential;
   let updated = false;
@@ -1056,6 +1057,7 @@ async function runClaudeTurn(
   if (active.expires_at <= Date.now() + REFRESH_EARLY_MS) {
     active = await refreshClaudeCredential(active, signal);
     updated = true;
+    onRefreshed?.(active);
   }
 
   const model = env.CANVAS_MODEL || DEFAULT_MODEL;
@@ -1095,6 +1097,7 @@ async function runClaudeTurn(
   if (res.status === 401) {
     active = await refreshClaudeCredential(active, signal);
     updated = true;
+    onRefreshed?.(active);
     res = await dispatch(active);
   }
 
@@ -1339,15 +1342,39 @@ export async function handleCanvasPreviewRequest(
       index,
     );
 
-    const run = await runClaudeTurn(prompt, session, env, signal);
-    const cookies = run.updated
-      ? await sessionCookies(request, { credential: run.credential }, 30 * 86400, secret)
-      : [];
+    let refreshedCred: ClaudeCredential | null = null;
     try {
-      return jsonResponse(visualFrom(run.message, evidence), 200, cookies);
+      const run = await runClaudeTurn(prompt, session, env, signal, (cred) => {
+        refreshedCred = cred;
+      });
+      const cookies = run.updated
+        ? await sessionCookies(request, { credential: run.credential }, 30 * 86400, secret)
+        : [];
+      try {
+        return jsonResponse(visualFrom(run.message, evidence), 200, cookies);
+      } catch (error) {
+        return jsonResponse(
+          { error: error instanceof Error ? error.message : "Nanocode returned an unusable response." },
+          502,
+          cookies,
+        );
+      }
     } catch (error) {
+      if (error instanceof AuthError) {
+        const cookies =
+          error.status === 401
+            ? await sessionCookies(request, null, 0, secret).catch(() => [])
+            : refreshedCred
+              ? await sessionCookies(request, { credential: refreshedCred }, 30 * 86400, secret).catch(() => [])
+              : [];
+        return jsonResponse({ error: error.message }, error.status, cookies);
+      }
+      const cookies = refreshedCred
+        ? await sessionCookies(request, { credential: refreshedCred }, 30 * 86400, secret).catch(() => [])
+        : [];
+      console.error("[canvasPreview]", error);
       return jsonResponse(
-        { error: error instanceof Error ? error.message : "Nanocode returned an unusable response." },
+        { error: "Nanocode could not complete this request. Try again or reconnect Claude." },
         502,
         cookies,
       );
